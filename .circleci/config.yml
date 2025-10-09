@@ -1,0 +1,35 @@
+version: 2.1
+
+parameters:
+  project-name:
+    type: string
+    default: 'pulumi-sonarqube'
+
+orbs:
+  ssh: credijusto/ssh@volatile
+
+executors:
+  default:
+    machine:
+      image: ubuntu-2204:2024.05.1
+      docker_layer_caching: false
+
+jobs:
+  validate:
+    docker:
+      - image: us-central1-docker.pkg.dev/covalto-registry-spt/cli/cli:latest
+        auth:
+          username: _json_key
+          password: $GCLOUD_SERVICE_KEY
+    resource_class: small
+    steps:
+      - checkout
+      - ssh/start-tunnel
+      - ssh/execute:
+          command: cj validate
+
+workflows:
+  main:
+    jobs:
+      - validate:
+          context: [gcp-bastion, code-repository, gcp-docker-repository]
